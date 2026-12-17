@@ -157,6 +157,15 @@ input:hover, select:hover { border-color: var(--text); }
   color: var(--link); background: var(--tint);
   clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
 }
+/* 매뉴얼은 기존 브랜드 주황색을 유지한다. */
+.kind[data-kind="app"] { color: #174eaa; background: #e7f0ff; }
+.kind[data-kind="guide"] { color: #086344; background: #dcf8eb; }
+.kind[data-kind="other"] { color: #6840a5; background: #f1eaff; }
+@media (prefers-color-scheme: dark) {
+  .kind[data-kind="app"] { color: #8abaff; background: #12294a; }
+  .kind[data-kind="guide"] { color: #62dfae; background: #0d3328; }
+  .kind[data-kind="other"] { color: #c5a5ff; background: #302043; }
+}
 .card .desc { margin: 4px 0 0; }
 .card .meta { margin: 6px 0 0; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .card .meta .m-when span { white-space: nowrap; }

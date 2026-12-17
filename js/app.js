@@ -269,7 +269,10 @@ function card(r) {
     pub.title = "공개 링크가 있는 자료입니다. 그 링크로는 비밀번호 없이 누구나 받을 수 있습니다.";
     title.append(pub);
   }
-  head.append(el("span", "kind", KINDS[r.category] || "기타"), title);
+  const category = Object.hasOwn(KINDS, r.category) ? r.category : "other";
+  const badge = el("span", "kind", KINDS[category]);
+  badge.dataset.kind = category;
+  head.append(badge, title);
   body.append(head);
   if (r.description) body.append(el("p", "desc", r.description));
   // 휴대폰은 한 줄("현장 · APK · v1.4.2 · 날짜"), PC 는 표의 칸으로 나뉜다 (구분점은 CSS 가 그림).
