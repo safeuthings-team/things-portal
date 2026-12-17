@@ -52,7 +52,7 @@ function lockIfExpired() {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) lockIfExpired(); });
 
-async function gh(path) {
+async function gh(path, signal) {
   if (lockIfExpired()) throw new Error("접속한 지 2시간이 지나 비밀번호를 다시 확인합니다.");
   const url = `https://api.github.com/repos/${site.repo}/contents/` +
     path.split("/").map(encodeURIComponent).join("/") + `?ref=${site.ref}`;
@@ -60,7 +60,7 @@ async function gh(path) {
   try {
     res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" },
-      cache: "no-store",
+      cache: "no-store", signal,
     });
   } catch {
     throw new Error("네트워크에 연결할 수 없습니다. 인터넷 연결을 확인하세요.");
@@ -76,9 +76,60 @@ async function gh(path) {
 }
 
 // 검색 대상: 자료명·설명·태그 + 현장 이름·파일 이름·형식·버전·변경 내용. 띄어 쓴 낱말은 모두 들어 있어야 한다
-const haystack = (r) => (r.hay ??= [r.title, r.description, siteLabel(r), r.fileName, r.fileType, r.version, r.note, ...(r.tags || [])].join(" ").toLowerCase());
+const formats = r => r.files?.length ? r.files : [r];
+const formatOf = f => (f.fileType || f.path.split(".").pop()).toUpperCase();
+const fileSize = n => !Number.isFinite(n) || n < 0 ? "" :
+  n < 1024 ? n + " B" : n < 1048576 ? Math.ceil(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
+
+function fileButtons(parent, version, title, history = false, docTitle = title) {
+  const chosen = $("format").value;
+  const files = [...formats(version)].sort((a, b) => Number(formatOf(b) === chosen) - Number(formatOf(a) === chosen));
+  const pdf = files.find(file => formatOf(file) === "PDF");
+  const grouped = files.length > 1 || !!pdf;
+  const group = el("div", "formats");
+  const more = el("details");
+  more.append(el("summary", "", "다른 형식 " + (files.length - 2) + "개"));
+  if (grouped) parent.append(group);
+  files.forEach((file, index) => {
+    const type = formatOf(file);
+    const label = files.length > 1 ? type : "다운로드";
+    const btn = el("button", history ? "history-download" : "download");
+    if (!history) btn.append(icon("down"));
+    btn.append(el("span", "", label));
+    if (files.length > 1 && fileSize(file.size)) btn.append(el("small", "", fileSize(file.size)));
+    btn.title = file.fileName || file.path.split("/").pop();
+    btn.setAttribute("aria-label", [title, type, fileSize(file.size), "다운로드"].filter(Boolean).join(" "));
+    const note = el("p", "card-note");
+    note.setAttribute("aria-live", "polite");
+    btn.onclick = () => download(file, btn, note);
+    if (!grouped) parent.append(btn);
+    else (files.length > 3 && index >= 2 ? more : group).append(btn);
+    parent.append(note);
+  });
+  if (files.length > 3) group.append(more);
+  if (pdf) {
+    const preview = el("button", "file-action", "PDF 미리보기");
+    preview.setAttribute("aria-label", title + " PDF 미리보기");
+    preview.onclick = () => previewPdf(pdf);
+    group.append(preview);
+  }
+  if (files.length > 1) {
+    const zip = el("button", "file-action zip", "전체 ZIP 받기");
+    const total = files.every(f => Number.isFinite(f.size) && f.size >= 0) ? fileSize(files.reduce((n, f) => n + f.size, 0)) : "";
+    zip.title = files.length + "개 파일 " + total;
+    zip.setAttribute("aria-label", title + " 전체 형식 ZIP 받기 " + zip.title);
+    const note = el("p", "card-note");
+    note.setAttribute("aria-live", "polite");
+    zip.onclick = () => download({ files, fileName: (docTitle.slice(0, 55) + " v" + version.version.slice(0, 20)).replace(/[\\/:*?"<>|]/g, "_") + ".zip" }, zip, note);
+    group.append(zip);
+    parent.append(note);
+  }
+}
+
+const haystack = (r) => (r.hay ??= [r.title, r.description, siteLabel(r), ...formats(r).flatMap(f => [f.fileName, f.fileType]), r.version, r.note, ...(r.tags || [])].join(" ").toLowerCase());
 const matches = (r, site, category, q) =>
   (!site || r.siteIds.length === 0 || r.siteIds.includes(site)) &&
+  (!$("format").value || formats(r).some(f => formatOf(f) === $("format").value)) &&
   (!category || r.category === category) &&
   (!q || q.split(/\s+/).every((word) => haystack(r).includes(word)));
 
@@ -105,7 +156,7 @@ function icon(name) {
 
 // 주소에도 남긴다 (?site=…&category=…&q=…): 그 주소를 보내면 받은 사람도 같은 조건으로 열린다
 function saveFilters() {
-  const f = { q: $("q").value.trim(), site: $("site").value, category: $("category").value, sort: $("sort").value };
+  const f = { q: $("q").value.trim(), site: $("site").value, category: $("category").value, format: $("format").value, sort: $("sort").value };
   try { sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); localStorage.setItem(SITE_KEY, f.site); } catch {}
   if (f.sort === "new") delete f.sort;
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
@@ -117,10 +168,11 @@ function restoreFilters() {
   let f = {};
   const url = Object.fromEntries(new URLSearchParams(location.search));
   try { f = JSON.parse(sessionStorage.getItem(FILTER_KEY)) || { site: localStorage.getItem(SITE_KEY) || "" }; } catch {}
-  if (["q", "site", "category", "sort"].some((k) => k in url)) f = url;
+  if (["q", "site", "category", "format", "sort"].some((k) => k in url)) f = url;
   const pick = (id, v) => { if (v && [...$(id).options].some((o) => o.value === v)) $(id).value = v; };
   pick("site", f.site);
   pick("category", f.category);
+  pick("format", f.format);
   pick("sort", f.sort);
   if (f.q) $("q").value = f.q;
 }
@@ -129,6 +181,7 @@ function resetFilters() {
   $("q").value = "";
   $("site").value = "";
   $("category").value = "";
+  $("format").value = "";
   saveFilters();
   render();
 }
@@ -154,7 +207,7 @@ function render() {
 
   $("list").replaceChildren(...items.map(card));
   // 조건을 걸었으면 몇 건 중 몇 건인지 알려 주고, 언제든 한 번에 풀 수 있게 한다
-  const filtered = site || category || q;
+  const filtered = site || category || q || $("format").value;
   if (!items.length) showStatus("조건에 맞는 자료가 없습니다.", filtered ? resetFilters : null, "필터 초기화");
   else if (filtered) showStatus(`전체 ${manifest.resources.length}건 중 ${items.length}건`, resetFilters, "필터 초기화");
   else showStatus(`자료 ${items.length}건`);
@@ -223,7 +276,7 @@ function card(r) {
   // 현장이 먼저: 제목이 같은 자료를 가르는 것이 현장이다. 형식·버전·날짜는 한 칸에 모은다
   const meta = el("p", "meta");
   const when = el("span", "m-when");
-  [["m-type", r.fileType], ["m-ver", `v${r.version}`], ["m-date", r.updatedAt]].forEach(([cls, text]) => {
+  [["m-type", formats(r).length > 1 ? formats(r).length + "개 형식" : [r.fileType, fileSize(formats(r)[0].size)].filter(Boolean).join(" ")], ["m-ver", `v${r.version}`], ["m-date", r.updatedAt]].forEach(([cls, text]) => {
     if (text) when.append(el("span", cls, text));
   });
   meta.append(el("span", "m-site", siteLabel(r)), when);
@@ -233,13 +286,8 @@ function card(r) {
 
   // 화면 낭독기·단추 목록에서 어느 자료의 단추인지 알 수 있게 이름에 자료명과 현장을 넣는다
   const what = `${r.title} (${siteLabel(r)})`;
-  const btn = el("button", "download");
-  btn.append(icon("down"), el("span", "", "다운로드"));
-  btn.setAttribute("aria-label", `${what} 다운로드`);
-  const note = el("p", "card-note");
-  note.setAttribute("aria-live", "polite");
-  btn.onclick = () => download(r, btn, note);
-  li.append(body, btn, note);
+  li.append(body);
+  fileButtons(li, r, what, false, r.title);
   if (r.publicSlug) li.append(...shareRow(r, what));
 
   // 이전 버전: 펼쳐서 받기 (관리자가 보관한 버전만)
@@ -255,12 +303,8 @@ function card(r) {
       const info = el("div", "history-info");
       info.append(el("span", "history-version", `v${h.version}`), el("span", "history-date", h.updatedAt || ""));
       if (h.note) info.append(el("span", "history-note", h.note));
-      const hb = el("button", "history-download", "다운로드");
-      hb.setAttribute("aria-label", `v${h.version} 다운로드`);
-      const hn = el("p", "card-note");
-      hn.setAttribute("aria-live", "polite");
-      hb.onclick = () => download(h, hb, hn);
-      item.append(info, hb, hn);
+      item.append(info);
+      fileButtons(item, h, what + " v" + h.version, true, r.title);
       list.append(item);
     }
     toggle.onclick = () => {
@@ -326,6 +370,68 @@ function showQr(title, url) {
   $("qr-close").focus();
 }
 
+async function readFile(file, progress, signal) {
+  const res = await gh(file.path, signal);
+  const total = Number(res.headers.get("Content-Length")) || file.size;
+  const reader = res.body.getReader();
+  const chunks = [];
+  let received = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.length;
+    progress("받는 중 " + (total > 0 ? Math.round(received / total * 100) + "%" : fileSize(received)));
+  }
+  return new Blob(chunks);
+}
+
+async function previewPdf(file) {
+  const dialog = $("pdf-dialog"), status = $("pdf-status"), save = $("pdf-save");
+  const request = new AbortController();
+  const name = file.fileName || file.path.split("/").pop();
+  let url;
+  $("pdf-title").textContent = name;
+  status.textContent = "PDF를 불러오는 중…";
+  dialog.onclose = () => {
+    request.abort();
+    $("pdf-view").replaceChildren();
+    save.hidden = true;
+    save.removeAttribute("href");
+    if (url) URL.revokeObjectURL(url);
+  };
+  dialog.showModal();
+  try {
+    const data = await readFile(file, text => status.textContent = text, request.signal);
+    const header = await data.slice(0, 1024).text();
+    if (request.signal.aborted) return;
+    if (!header.includes("%PDF-")) throw new Error("PDF 형식을 확인할 수 없습니다.");
+    url = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
+    save.href = url;
+    save.download = name;
+    save.hidden = false;
+    status.textContent = "미리보기가 보이지 않으면 PDF 저장을 눌러 주세요.";
+    if (navigator.pdfViewerEnabled !== false) {
+      const viewer = document.createElement("object");
+      viewer.type = "application/pdf";
+      viewer.data = url;
+      viewer.setAttribute("aria-label", name);
+      $("pdf-view").replaceChildren(viewer);
+    } else status.textContent = "이 브라우저에서는 PDF를 저장한 뒤 열어 주세요.";
+  } catch (error) {
+    if (request.signal.aborted) return;
+    status.textContent = error.message + " ";
+    const retry = el("button", "note-retry", error.relock ? "다시 로그인" : "다시 시도");
+    retry.onclick = () => {
+      if (error.relock) return location.reload();
+      dialog.addEventListener("close", () => previewPdf(file), { once: true });
+      dialog.close();
+    };
+    status.append(retry);
+  }
+}
+$("pdf-close").onclick = () => $("pdf-dialog").close();
+
 async function download(r, btn, note) {
   const original = [...btn.childNodes];
   const name0 = btn.getAttribute("aria-label");
@@ -337,30 +443,20 @@ async function download(r, btn, note) {
   note.replaceChildren();
   note.classList.remove("error", "done");
   try {
-    const res = await gh(r.path);
-    const total = Number(res.headers.get("Content-Length")) || 0;
-    const reader = res.body.getReader();
-    const chunks = [];
-    let received = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.length;
-      progress(total
-        ? `받는 중 ${Math.round((received / total) * 100)}%`
-        : `받는 중 ${(received / 1048576).toFixed(1)}MB`);
-    }
+    const blob = r.files
+      ? await documentZip(r.files, f => gh(f.path), (i, f, bytes) =>
+          progress(i + "/" + r.files.length + " · " + formatOf(f) + " " + (f.size ? Math.round(bytes / f.size * 100) + "%" : fileSize(bytes))))
+      : await readFile(r, progress);
     // 받는 데 시간이 걸리면 브라우저가 자동 다운로드로 보고 막을 수 있다
     // (Chrome '여러 파일 다운로드' 차단 등). 그래서 직접 눌러 저장할 링크도 함께 보여 준다.
     const name = r.fileName || r.path.split("/").pop();
     const a = el("a", "save-link", "저장되지 않았다면 다시 저장");
-    a.href = URL.createObjectURL(new Blob(chunks));
+    a.href = URL.createObjectURL(blob);
     a.download = name;
-    note.replaceChildren(icon("check"), el("span", "", `받았습니다: ${name}`), a);
+    note.replaceChildren(icon("check"), el("span", "", `다운로드 시작됨 · ${name}`), a);
     note.classList.add("done");
     a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); note.replaceChildren(); note.classList.remove("done"); }, 10 * 60000);
+    setTimeout(() => { URL.revokeObjectURL(a.href); if (note.contains(a)) { note.replaceChildren(); note.classList.remove("done"); } }, 10 * 60000);
   } catch (e) {
     // 무엇이 안 됐는지와 함께 바로 해 볼 단추를 그 자리에 둔다. 인증이 만료됐으면 다시 받아도 소용없으니 비밀번호 화면으로
     const retry = el("button", "note-retry", e.relock ? "비밀번호 다시 입력" : "다시 시도");
@@ -384,6 +480,8 @@ async function load() {
     else showStatus(e.message, load);
     return;
   }
+  const types = [...new Set(manifest.resources.flatMap(r => formats(r).map(formatOf)))].sort();
+  $("format").replaceChildren(new Option("모든 형식", ""), ...types.map(type => new Option(type, type)));
   const siteSelect = $("site");
   siteSelect.replaceChildren(new Option("모든 현장", ""), ...manifest.sites.map((s) => new Option(s.name, s.id)));
   for (const o of $("category").options) o.hidden = !!o.value && !manifest.resources.some((r) => r.category === o.value);   // 자료가 없는 종류는 숨김
@@ -447,7 +545,7 @@ async function start() {
   if (matchMedia("(pointer: fine)").matches) $("pw").focus(); // 휴대폰에서는 키보드가 바로 올라오지 않게
 }
 
-["q", "site", "category", "sort"].forEach((id) => $(id).addEventListener("input", onFilter));
+["q", "site", "category", "format", "sort"].forEach((id) => $(id).addEventListener("input", onFilter));
 // 키보드: / 로 검색 칸, 검색 칸에서 Enter 로 첫 자료, Esc 로 검색어 지우기
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target === $("q") && !e.isComposing) { e.preventDefault(); $("list").querySelector(".download")?.focus(); }

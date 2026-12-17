@@ -39,6 +39,7 @@
         <select id="site" aria-label="현장">
           <option value="">모든 현장</option>
         </select>
+        <select id="format" aria-label="파일 형식"><option value="">모든 형식</option></select>
         <select id="category" aria-label="자료 종류">
           <option value="">모든 종류</option>
           <option value="app">앱</option>
@@ -63,6 +64,16 @@
     <ul id="list" class="cards" tabindex="-1" aria-label="자료 목록"></ul>
   </main>
 
+  <dialog id="pdf-dialog" aria-labelledby="pdf-title">
+    <header>
+      <h2 id="pdf-title"></h2>
+      <a class="button secondary" id="pdf-save" hidden>PDF 저장</a>
+      <button type="button" class="primary" id="pdf-close" autofocus>닫기</button>
+    </header>
+    <p id="pdf-status" role="status"></p>
+    <div id="pdf-view"></div>
+  </dialog>
+
   <dialog id="qr-dialog" class="qr-dialog" aria-labelledby="qr-title">
     <h2 id="qr-title"></h2>
     <img id="qr-img" alt="" width="264" height="264">
@@ -75,6 +86,7 @@
   </dialog>
 
   <script src="js/qrcode.min.js"></script>
+  <script src="js/zip.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

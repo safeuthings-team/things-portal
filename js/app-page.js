@@ -22,3 +22,65 @@ if (box && typeof qrcode === "function") {
   qr.make();
   box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, alt: "이 페이지 QR 코드" });
 }
+
+// 공개 미리보기는 인증 정보 없이 현재 문서의 공개 PDF만 읽는다.
+const preview = document.getElementById("public-preview");
+if (preview) {
+  const dialog = document.createElement("dialog");
+  dialog.id = "pdf-dialog";
+  dialog.setAttribute("aria-labelledby", "pdf-title");
+  dialog.innerHTML = `<header>
+    <h2 id="pdf-title">PDF 미리보기</h2>
+    <a class="button secondary" id="pdf-save">PDF 저장</a>
+    <button type="button" class="primary" autofocus>닫기</button>
+  </header>
+  <p id="pdf-status" role="status"></p><div id="pdf-view"></div>`;
+  document.body.append(dialog);
+  const status = dialog.querySelector("#pdf-status");
+  const view = dialog.querySelector("#pdf-view");
+  dialog.querySelector("#pdf-save").href = preview.dataset.save;
+  dialog.querySelector("button").onclick = () => dialog.close();
+  let request, url;
+  dialog.onclose = () => {
+    request?.abort();
+    view.replaceChildren();
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+  };
+  async function loadPdf() {
+    if (navigator.pdfViewerEnabled === false) {
+      status.textContent = "이 브라우저에서는 PDF를 저장한 뒤 열어 주세요.";
+      return;
+    }
+    request = new AbortController();
+    const { signal } = request;
+    status.textContent = "PDF를 불러오는 중…";
+    try {
+      const res = await fetch(preview.dataset.src, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!res.ok) throw new Error();
+      const data = await res.blob();
+      const header = await data.slice(0, 1024).text();
+      if (signal.aborted) return;
+      if (!header.includes("%PDF-")) throw new Error();
+      url = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
+      const viewer = document.createElement("object");
+      viewer.type = "application/pdf";
+      viewer.data = url;
+      viewer.setAttribute("aria-label", document.querySelector("h1").textContent + " PDF");
+      view.replaceChildren(viewer);
+      status.textContent = "미리보기가 보이지 않으면 PDF 저장을 눌러 주세요.";
+    } catch {
+      if (signal.aborted) return;
+      status.textContent = "PDF를 불러오지 못했습니다. 저장한 뒤 열거나 다시 시도해 주세요. ";
+      const retry = document.createElement("button");
+      retry.className = "note-retry";
+      retry.textContent = "다시 시도";
+      retry.onclick = loadPdf;
+      status.append(retry);
+    }
+  }
+  preview.onclick = () => {
+    dialog.showModal();
+    loadPdf();
+  };
+}

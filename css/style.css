@@ -316,8 +316,54 @@ input:hover, select:hover { border-color: var(--text); }
 /* 휴대폰: QR 대신 받기 버튼. PC: 휴대폰으로 찍을 QR 이 먼저, 받기는 링크로 */
 @media (pointer: coarse) { .app-qr { display: none; } }
 @media (pointer: fine) {
-  .app-qr { order: -1; }
-  .app-page > .app-download { display: none; }
+  .app-page.apk .app-qr { order: -1; }
+  .app-page.apk > .app-download { display: none; }
 }
 .app-page.ios > .app-download { color: var(--muted); background: var(--surface); border-color: var(--border); pointer-events: none; }
 
+
+/* 여러 형식과 각 파일의 다운로드 상태 */
+.formats, .formats details[open] { display: flex; flex-direction: column; gap: 6px; }
+.formats summary { color: var(--link); cursor: pointer; font-size: .875rem; padding: 6px; }
+.formats small { font-size: .75rem; font-weight: 500; }
+.formats button { justify-content: center; gap: 5px; width: 100%; }
+.formats details button { margin-top: 4px; }
+.portal .formats .download { height: auto; padding: 6px; flex-wrap: wrap; margin: 0; }
+@media (min-width: 1200px) {
+  .portal .card > .formats { grid-column: 5; grid-row: 1 / 4; }
+  .portal .card > .card-note, .portal .history .card-note { grid-row: auto; }
+  .portal .history .card-note { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .history li:has(.formats) { grid-template-columns: 1fr; }
+  .formats button { min-height: 44px; }
+}
+
+/* 검색과 파일 형식 선택 */
+.filters #format { grid-column: 1 / -1; grid-row: 3; }
+@media (min-width: 960px) {
+  .portal .filters { display: grid; max-width: 660px; grid-template-columns: minmax(0, 480px) 160px; }
+  .portal .many-sites .filters { grid-template-columns: minmax(0, 480px) 220px 160px; }
+  .portal .filters input, .portal .filters #format { grid-column: auto; grid-row: auto; }
+  .portal .filters #format { display: block; }
+}
+.formats .file-action {
+  background: var(--surface); color: var(--link); border: 1px solid var(--border);
+  min-height: 36px; padding: 6px 8px; font-size: .875rem; font-weight: 600;
+}
+.formats .file-action:hover { border-color: currentColor; }
+@media (pointer: coarse) { .formats .file-action { min-height: 44px; } }
+#pdf-dialog {
+  width: min(1000px, 96vw); max-width: 96vw; max-height: 94dvh; padding: 0;
+  border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface);
+}
+#pdf-dialog::backdrop { background: rgb(0 0 0 / .6); }
+#pdf-dialog header { display: flex; gap: 8px; align-items: center; padding: 12px; }
+#pdf-dialog h2 { margin: 0 auto 0 0; font-size: 1rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#pdf-dialog header > :is(button, a) { flex: none; padding: 6px 10px; font-size: .875rem; }
+#pdf-status { font-size: .875rem; color: var(--muted); padding: 0 12px 12px; margin: 0; }
+#pdf-view object { display: block; width: 100%; height: calc(92dvh - 120px); }
+
+.app-page #public-preview, .app-page #public-zip {
+  min-height: 48px; font-weight: 600; white-space: normal; text-align: center;
+}
