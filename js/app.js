@@ -88,7 +88,8 @@ function fileButtons(parent, version, title, history = false, docTitle = title) 
   const grouped = files.length > 1 || !!pdf;
   const group = el("div", "formats");
   const more = el("details");
-  more.append(el("summary", "", "다른 형식 " + (files.length - 2) + "개"));
+  const extra = el("div", "extra-formats");
+  more.append(el("summary", "", "다른 형식 " + (files.length - 2) + "개"), extra);
   if (grouped) parent.append(group);
   files.forEach((file, index) => {
     const type = formatOf(file);
@@ -103,12 +104,13 @@ function fileButtons(parent, version, title, history = false, docTitle = title) 
     note.setAttribute("aria-live", "polite");
     btn.onclick = () => download(file, btn, note);
     if (!grouped) parent.append(btn);
-    else (files.length > 3 && index >= 2 ? more : group).append(btn);
+    else (files.length > 3 && index >= 2 ? extra : group).append(btn);
     parent.append(note);
   });
   if (files.length > 3) group.append(more);
   if (pdf) {
     const preview = el("button", "file-action", "PDF 미리보기");
+    preview.prepend(icon("preview"));
     preview.setAttribute("aria-label", title + " PDF 미리보기");
     preview.onclick = () => previewPdf(pdf);
     group.append(preview);
@@ -116,6 +118,7 @@ function fileButtons(parent, version, title, history = false, docTitle = title) 
   if (files.length > 1) {
     const zip = el("button", "file-action zip", "전체 ZIP 받기");
     const total = files.every(f => Number.isFinite(f.size) && f.size >= 0) ? fileSize(files.reduce((n, f) => n + f.size, 0)) : "";
+    zip.prepend(icon("archive"));
     zip.title = files.length + "개 파일 " + total;
     zip.setAttribute("aria-label", title + " 전체 형식 ZIP 받기 " + zip.title);
     const note = el("p", "card-note");
@@ -453,13 +456,20 @@ async function download(r, btn, note) {
     // 받는 데 시간이 걸리면 브라우저가 자동 다운로드로 보고 막을 수 있다
     // (Chrome '여러 파일 다운로드' 차단 등). 그래서 직접 눌러 저장할 링크도 함께 보여 준다.
     const name = r.fileName || r.path.split("/").pop();
-    const a = el("a", "save-link", "저장되지 않았다면 다시 저장");
+    const a = el("a", "save-link", "다시 저장");
     a.href = URL.createObjectURL(blob);
     a.download = name;
-    note.replaceChildren(icon("check"), el("span", "", `다운로드 시작됨 · ${name}`), a);
+    const dismiss = el("button", "dismiss", "×");
+    dismiss.setAttribute("aria-label", name + " 다운로드 안내 닫기");
+    const clear = () => {
+      URL.revokeObjectURL(a.href);
+      if (note.contains(a)) { note.replaceChildren(); note.classList.remove("done"); }
+    };
+    dismiss.onclick = () => { clear(); btn.focus(); };
+    note.replaceChildren(icon("check"), el("span", "", `다운로드 시작됨 · ${name}`), a, dismiss);
     note.classList.add("done");
     a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); if (note.contains(a)) { note.replaceChildren(); note.classList.remove("done"); } }, 10 * 60000);
+    setTimeout(clear, 10 * 60000);
   } catch (e) {
     // 무엇이 안 됐는지와 함께 바로 해 볼 단추를 그 자리에 둔다. 인증이 만료됐으면 다시 받아도 소용없으니 비밀번호 화면으로
     const retry = el("button", "note-retry", e.relock ? "비밀번호 다시 입력" : "다시 시도");

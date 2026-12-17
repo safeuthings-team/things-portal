@@ -178,7 +178,10 @@ input:hover, select:hover { border-color: var(--text); }
 .note-retry { min-height: 32px; padding: 0 12px; color: var(--text); background: var(--surface); border: 1px solid var(--edge); font-size: 0.875rem; }
 .note-retry:hover { border-color: var(--text); }
 .note-retry:focus-visible { outline-color: var(--danger); }
-.card-note.done { color: var(--text); }
+.card-note.done { color: var(--text); font-size: .8125rem; gap: 4px 8px; }
+.card-note.done .dismiss { min-height: 30px; width: 30px; padding: 0; color: var(--muted); background: transparent; border: 0; font-size: 1.125rem; }
+.card-note.done .dismiss:hover { color: var(--text); background: var(--border); }
+@media (pointer: coarse) { .card-note.done .dismiss { min-height: 44px; width: 44px; } }
 .card-note.done .icon { width: 18px; height: 18px; color: var(--link); }
 .save-link { color: var(--link); font-weight: 500; text-underline-offset: 3px; }
 /* 받는 동안 글자가 "받는 중 100%" 로 바뀌어도 단추 폭이 변하지 않게 */
@@ -219,7 +222,7 @@ input:hover, select:hover { border-color: var(--text); }
   body:has(main.portal) .brand-inner { max-width: 1240px; padding: 0 32px; }
   /* 표의 칸: 종류 | 자료 | 현장 | 형식·버전·날짜 | 다운로드 | 공유.
      종류를 고정 폭 칸으로 빼서 제목의 왼쪽 끝을 맞추고, 현장을 제목 바로 옆에 둔다 */
-  main.portal { --cols: 76px minmax(0, 4fr) minmax(0, 3fr) 196px 128px 76px; max-width: 1240px; padding: 28px 32px 56px; }
+  main.portal { --cols: 76px minmax(0, 3fr) minmax(0, 2fr) 156px 276px 76px; max-width: 1240px; padding: 28px 32px 56px; }
   #app[hidden] ~ .list-head, #app[hidden] ~ .cards { display: none; }
 
   .portal .filters { display: block; max-width: 480px; }
@@ -270,25 +273,27 @@ input:hover, select:hover { border-color: var(--text); }
   .portal .card h2 { font-size: 1rem; }
   .portal .card .meta > span { grid-row: 1; font-size: 0.875rem; }
   .portal .card .meta span::before { content: none; }
-  .portal .card .meta .m-when span + span::before { content: " · "; content: " · " / ""; }
+  .portal .m-when .m-ver:not(:first-child)::before { content: " · "; content: " · " / ""; }
+  .portal .m-date { display: block; }
   .portal .m-site { grid-column: 3; }
   .portal .m-when { grid-column: 4; color: var(--muted); font-variant-numeric: tabular-nums; }
   /* 설명·변경 내용·펼친 내용은 제목 아래에 맞춘다 */
   .portal .card .desc { grid-column: 2 / 5; grid-row: 2; margin-top: 2px; color: var(--muted); font-size: 0.875rem; }
   .portal .card .change { grid-column: 2 / 5; grid-row: 3; margin-top: 2px; }
-  /* 줄마다 꽉 찬 주황 단추가 있으면 화면이 그것으로 덮인다: 평소에는 테두리만, 그 줄에 마우스·키보드가 오면 채운다 */
-  .portal .download { grid-column: 5; grid-row: 1; width: 128px; min-width: 0; min-height: 36px; padding: 0 8px; color: var(--link); background: transparent; border-color: currentColor; }
-  .portal .card:hover .download:not(:disabled), .portal .download:focus-visible { color: var(--action-text); background: var(--action); border-color: var(--action); }
-  .portal .card .download:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
+  /* 선택한 파일만 강조한다. */
+  .portal .download { width: 135px; min-width: 0; min-height: 36px; padding: 0 8px; color: var(--link); background: transparent; border-color: currentColor; }
+  .portal .card > .download { grid-column: 5; grid-row: 1; }
+  .portal .download:focus-visible { color: var(--action-text); background: var(--action); border-color: var(--action); }
+  .portal .card .download:hover:not(:disabled) { color: var(--action-text); background: var(--action-hover); border-color: var(--action-hover); }
   .portal .share-toggle { grid-column: 6; grid-row: 1; justify-self: start; min-height: 36px; margin-top: 0; }
   /* 펼친 공유 내용은 누른 단추 바로 아래(오른쪽)에 */
-  .portal .share { grid-column: 2 / -1; grid-row: 4; flex-wrap: nowrap; justify-content: flex-end; margin: 8px 0 4px; padding-top: 0; border-top: 0; }
+  .portal .share { grid-column: 2 / -1; grid-row: 4; flex-wrap: nowrap; justify-content: flex-end; margin: 6px 0 4px; padding-top: 8px; border-top: 1px solid var(--border); }
   .portal .share-label { flex: 0 1 auto; margin-right: 4px; }
   .portal .share-btn { min-height: 32px; padding: 0 12px; font-size: 0.875rem; }
   .portal .history-toggle { grid-column: 2 / -1; grid-row: 5; min-height: 32px; margin-top: 6px; padding: 0; }
   .portal .history { grid-column: 2 / -1; grid-row: 6; margin-top: 6px; }
   .portal .history-download { min-height: 36px; }
-  .portal .card-note { grid-column: 2 / -1; grid-row: 7; margin-bottom: 4px; }
+  .portal .card-note { grid-column: 2 / -1; margin-bottom: 4px; }
 }
 
 /* QR 창 */
@@ -332,20 +337,38 @@ input:hover, select:hover { border-color: var(--text); }
 
 
 /* 여러 형식과 각 파일의 다운로드 상태 */
-.formats, .formats details[open] { display: flex; flex-direction: column; gap: 6px; }
-.formats summary { color: var(--link); cursor: pointer; font-size: .875rem; padding: 6px; }
-.formats small { font-size: .75rem; font-weight: 500; }
-.formats button { justify-content: center; gap: 5px; width: 100%; }
-.formats details button { margin-top: 4px; }
-.portal .formats .download { height: auto; padding: 6px; flex-wrap: wrap; margin: 0; }
+/* 파일 두 개와 보조 동작을 같은 폭의 두 열에 배치한다. */
+.formats {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px; width: 276px; max-width: 100%; align-items: center;
+}
+.formats details { grid-column: 1 / -1; }
+.formats details[open] .extra-formats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.formats summary { text-align: center; color: var(--link); cursor: pointer; font-size: .875rem; padding: 6px; }
+.formats small { font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.formats button, .portal .formats .download {
+  justify-content: center; gap: 5px; width: 100%; min-width: 0;
+  padding: 6px 4px; margin: 0; font-size: .875rem; white-space: normal; flex-wrap: wrap;
+}
+.formats .icon { width: 16px; height: 16px; }
+.formats .file-action {
+  min-height: 32px; font-weight: 500; background: transparent;
+  color: var(--muted); border: 1px solid transparent;
+}
+.formats .file-action:hover, .formats .file-action:focus-visible { color: var(--link); background: var(--tint); }
+.formats .file-action .icon { width: 17px; height: 17px; }
+.i-preview { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M2 12Q12 -3 22 12Q12 27 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
+.i-archive { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 4h18v5H3zM5 9v11h14V9m-10 4h6'/%3E%3C/svg%3E"); }
 @media (min-width: 1200px) {
-  .portal .card > .formats { grid-column: 5; grid-row: 1 / 4; }
-  .portal .card > .card-note, .portal .history .card-note { grid-row: auto; }
+  .portal .card > .formats { grid-column: 5; grid-row: 1; }
   .portal .history .card-note { grid-column: 1 / -1; }
 }
-@media (max-width: 480px) {
-  .history li:has(.formats) { grid-template-columns: 1fr; }
-  .formats button { min-height: 44px; }
+@media (max-width: 639px) {
+  .card:has(> .formats), .history li:has(.formats) { grid-template-columns: minmax(0, 1fr); }
+  .formats { width: 100%; margin-top: 6px; }
+}
+@media (pointer: coarse), (max-width: 639px) {
+  .formats button, .portal .formats .download, .formats .file-action, .formats summary { min-height: 44px; }
 }
 
 /* 검색과 파일 형식 선택 */
@@ -356,12 +379,6 @@ input:hover, select:hover { border-color: var(--text); }
   .portal .filters input, .portal .filters #format { grid-column: auto; grid-row: auto; }
   .portal .filters #format { display: block; }
 }
-.formats .file-action {
-  background: var(--surface); color: var(--link); border: 1px solid var(--border);
-  min-height: 36px; padding: 6px 8px; font-size: .875rem; font-weight: 600;
-}
-.formats .file-action:hover { border-color: currentColor; }
-@media (pointer: coarse) { .formats .file-action { min-height: 44px; } }
 #pdf-dialog {
   width: min(1000px, 96vw); max-width: 96vw; max-height: 94dvh; padding: 0;
   border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface);
