@@ -140,7 +140,9 @@ function fileButtons(parent, version, title, history = false, docTitle = title) 
 
 const haystack = (r) => (r.hay ??= [
   r.title, r.description, ...Object.values(r.translations || {}).flatMap(x => [x?.title, x?.description]),
-  siteLabel(r), ...formats(r).flatMap(f => [f.fileName, f.fileType]), r.version, r.note, ...(r.tags || [])
+  siteLabel(r), ...manifest.sites.filter(s => r.siteIds.includes(s.id))
+    .flatMap(s => [s.name, ...Object.values(s.translations || {})]),
+  ...formats(r).flatMap(f => [f.fileName, f.fileType]), r.version, r.note, ...(r.tags || [])
 ].join(" ").normalize().toLowerCase());
 const matches = (r, site, category, q) =>
   (!site || r.siteIds.length === 0 || r.siteIds.includes(site)) &&
@@ -201,9 +203,21 @@ function resetFilters() {
   render();
 }
 
+function siteName(s) {
+  const value = s.translations?.[document.documentElement.lang];
+  return (typeof value === "string" && value.trim()) || s.name;
+}
+
+function updateSiteOptions() {
+  const select = $("site");
+  const selected = select.value;
+  select.replaceChildren(new Option(t("allSites"), ""), ...manifest.sites.map(s => new Option(siteName(s), s.id)));
+  if (selected && manifest.sites.some(s => s.id === selected)) select.value = selected;
+}
+
 function siteLabel(r) {
   if (r.siteIds.length === 0) return t("common");
-  const names = Object.fromEntries(manifest.sites.map((s) => [s.id, s.name]));
+  const names = Object.fromEntries(manifest.sites.map((s) => [s.id, siteName(s)]));
   return r.siteIds.map((id) => names[id] || id).join(", ");
 }
 
@@ -255,7 +269,7 @@ function renderFacets(site, category, q) {
   const n = (s, c) => manifest.resources.filter((r) => matches(r, s, c, q)).length;
   // 자료가 하나도 없는 종류는 고를 일이 없으니 내놓지 않는다 (지금 골라 둔 것은 남긴다)
   const kinds = [["", t("allKinds"), n(site, "")], ...Object.entries(KINDS).filter(([v]) => v === category || manifest.resources.some((r) => r.category === v)).map(([v, l]) => [v, l, n(site, v)])];
-  const sites = [["", t("allSites"), n("", category)], ...manifest.sites.map((s) => [s.id, s.name, n(s.id, category)])];
+  const sites = [["", t("allSites"), n("", category)], ...manifest.sites.map((s) => [s.id, siteName(s), n(s.id, category)])];
   // 현장이 먼저: 자료 대부분이 한 현장 것이라 사용자는 자기 현장부터 고른다.
   // 현장이 많으면 단추가 여러 줄을 차지해 목록을 밀어내므로 드롭다운을 쓴다 (CSS .many-sites)
   const many = manifest.sites.length > MANY_SITES;
@@ -517,8 +531,7 @@ async function load() {
   }
   const types = [...new Set(manifest.resources.flatMap(r => formats(r).map(formatOf)))].sort();
   $("format").replaceChildren(new Option(t("allFormats"), ""), ...types.map(type => new Option(type, type)));
-  const siteSelect = $("site");
-  siteSelect.replaceChildren(new Option(t("allSites"), ""), ...manifest.sites.map((s) => new Option(s.name, s.id)));
+  updateSiteOptions();
   for (const o of $("category").options) o.hidden = !!o.value && !manifest.resources.some((r) => r.category === o.value);   // 자료가 없는 종류는 숨김
   $("sort").hidden = false;
   restoreFilters();
@@ -593,7 +606,7 @@ $("qr-dialog").addEventListener("click", (e) => { if (e.target === e.currentTarg
 document.addEventListener("languagechange", () => {
   if (manifest) {
     $("format").options[0].text = t("allFormats");
-    $("site").options[0].text = t("allSites");
+    updateSiteOptions();
     for (const r of manifest.resources) delete r.hay;
     render();
   } else if ($("unlock").hidden) {
