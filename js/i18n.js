@@ -160,6 +160,12 @@ const i18n = (() => {
     document.dispatchEvent(new Event("languagechange"));
   };
   apply();
-  return { translate };
+  // 제목과 설명은 각각 번역이 비어 있을 때만 원문을 사용한다.
+  function resourceText(resource) {
+    const entry = resource.translations?.[picker.value];
+    const field = key => (typeof entry?.[key] === "string" && entry[key].trim()) || resource[key] || "";
+    return { title: field("title"), description: field("description") };
+  }
+  return { translate, resourceText };
 })();
 const t = i18n.translate;

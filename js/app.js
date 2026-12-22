@@ -138,7 +138,10 @@ function fileButtons(parent, version, title, history = false, docTitle = title) 
   }
 }
 
-const haystack = (r) => (r.hay ??= [r.title, r.description, siteLabel(r), ...formats(r).flatMap(f => [f.fileName, f.fileType]), r.version, r.note, ...(r.tags || [])].join(" ").toLowerCase());
+const haystack = (r) => (r.hay ??= [
+  r.title, r.description, ...Object.values(r.translations || {}).flatMap(x => [x?.title, x?.description]),
+  siteLabel(r), ...formats(r).flatMap(f => [f.fileName, f.fileType]), r.version, r.note, ...(r.tags || [])
+].join(" ").normalize().toLowerCase());
 const matches = (r, site, category, q) =>
   (!site || r.siteIds.length === 0 || r.siteIds.includes(site)) &&
   (!$("format").value || formats(r).some(f => formatOf(f) === $("format").value)) &&
@@ -207,8 +210,9 @@ function siteLabel(r) {
 function render() {
   const site = $("site").value;
   const category = $("category").value;
-  const q = $("q").value.trim().toLowerCase();
-  const items = manifest.resources.filter((r) => matches(r, site, category, q));
+  const q = $("q").value.trim().normalize().toLowerCase();
+  const items = manifest.resources.filter((r) => matches(r, site, category, q))
+    .map(r => ({ ...r, ...i18n.resourceText(r) }));
 
   // 날짜가 같은 자료는 관리자가 넣은 순서 그대로 (sort 는 순서를 유지한다)
   const sort = $("sort").value;

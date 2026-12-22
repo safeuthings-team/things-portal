@@ -5,6 +5,26 @@ const ua = navigator.userAgent;
 const here = location.href.split("#")[0];
 const show = (id) => { const e = document.getElementById(id); if (e) e.hidden = false; return e; };
 
+const publicPage = document.querySelector(".app-page[data-translations]");
+if (publicPage && typeof i18n !== "undefined" && i18n.resourceText) {
+  const heading = document.querySelector(".top h1");
+  const desc = publicPage.querySelector(".desc");
+  const original = {
+    title: heading.textContent, description: desc?.textContent,
+    translations: JSON.parse(publicPage.dataset.translations)
+  };
+  function localizePage() {
+    const text = i18n.resourceText(original);
+    document.title = heading.textContent = text.title;
+    if (desc) {
+      desc.textContent = text.description;
+      desc.hidden = !text.description;
+    }
+  }
+  localizePage();
+  document.addEventListener("languagechange", localizePage);
+}
+
 // 메신저 앱 안 브라우저는 APK 다운로드를 막는 경우가 많다.
 // 카카오톡은 기본 브라우저로 다시 열 수 있고, 나머지는 안내만 보여 준다.
 if (/KAKAOTALK/i.test(ua)) location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(here);
