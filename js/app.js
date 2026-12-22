@@ -83,7 +83,10 @@ const fileSize = n => !Number.isFinite(n) || n < 0 ? "" :
 
 function fileButtons(parent, version, title, history = false, docTitle = title) {
   const chosen = $("format").value;
-  const files = [...formats(version)].sort((a, b) => Number(formatOf(b) === chosen) - Number(formatOf(a) === chosen));
+  const files = [...formats(version)];
+  const app = files.some(file => formatOf(file) === "APK");
+  const priority = type => type === chosen ? 3 : app && type === "APK" ? 2 : app && type === "PDF" ? 1 : 0;
+  files.sort((a, b) => priority(formatOf(b)) - priority(formatOf(a)));
   const pdf = files.find(file => formatOf(file) === "PDF");
   const grouped = files.length > 1 || !!pdf;
   const group = el("div", "formats");
@@ -93,13 +96,14 @@ function fileButtons(parent, version, title, history = false, docTitle = title) 
   if (grouped) parent.append(group);
   files.forEach((file, index) => {
     const type = formatOf(file);
-    const label = files.length > 1 ? type : "다운로드";
+    const label = files.length === 1 ? "다운로드" : app && type === "APK" ? "앱 설치 파일" :
+      app && type === "PDF" ? "사용설명서" : type;
     const btn = el("button", history ? "history-download" : "download");
     if (!history) btn.append(icon("down"));
     btn.append(el("span", "", label));
     if (files.length > 1 && fileSize(file.size)) btn.append(el("small", "", fileSize(file.size)));
     btn.title = file.fileName || file.path.split("/").pop();
-    btn.setAttribute("aria-label", [title, type, fileSize(file.size), "다운로드"].filter(Boolean).join(" "));
+    btn.setAttribute("aria-label", [title, app && grouped ? label : "", type, fileSize(file.size), "다운로드"].filter(Boolean).join(" "));
     const note = el("p", "card-note");
     note.setAttribute("aria-live", "polite");
     btn.onclick = () => download(file, btn, note);

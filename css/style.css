@@ -390,6 +390,6 @@ input:hover, select:hover { border-color: var(--text); }
 #pdf-status { font-size: .875rem; color: var(--muted); padding: 0 12px 12px; margin: 0; }
 #pdf-view object { display: block; width: 100%; height: calc(92dvh - 120px); }
 
-.app-page #public-preview, .app-page #public-zip {
+.app-page .app-attachment, .app-page #public-preview, .app-page #public-zip {
   min-height: 48px; font-weight: 600; white-space: normal; text-align: center;
 }
