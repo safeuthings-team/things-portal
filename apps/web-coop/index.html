@@ -30,16 +30,17 @@
     <p>v1.1 &#183; 2026-12-17</p>
   </header>
   <main class="app-page">
-    <p id="inapp" class="notice warn" hidden><span class="icon i-alert" aria-hidden="true"></span><span>메신저 앱 안에서는 다운로드가 안 될 수 있습니다. 화면 위 <b>⋮</b> 또는 <b>···</b> → <b>다른 브라우저로 열기</b>를 누르세요.</span></p>
-    <a class="button download app-download" href="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-v1.1.pdf">PDF 받기 (1.3MB)</a>
-<a class="button download app-download" href="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-v1.1.pptx">PPTX 받기 (1.4MB)</a><button type="button" class="secondary" id="public-preview" data-src="https://raw.githubusercontent.com/safeuthings-team/things-portal/ts-public-pdf/web-coop-99e53eb748967c229e6c119d686bb62ea5547f17.pdf" data-save="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-v1.1.pdf" aria-haspopup="dialog">PDF 미리보기</button><a class="button secondary" id="public-zip" href="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-all-a5bf87cef2315923.zip">전체 ZIP 받기 (2.7MB)</a>
+    <p id="inapp" class="notice warn" hidden><span class="icon i-alert" aria-hidden="true"></span><span data-i18n="inapp">메신저 앱 안에서는 다운로드가 안 될 수 있습니다. 화면 위 <b>⋮</b> 또는 <b>···</b> → <b>다른 브라우저로 열기</b>를 누르세요.</span></p>
+    <a class="button download app-download" href="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-v1.1.pdf"><span data-i18n="file" data-arg="PDF">PDF 받기</span> (1.3MB)</a>
+<a class="button download app-download" href="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-v1.1.pptx"><span data-i18n="file" data-arg="PPTX">PPTX 받기</span> (1.4MB)</a><button type="button" class="secondary" id="public-preview" data-src="https://raw.githubusercontent.com/safeuthings-team/things-portal/ts-public-pdf/web-coop-99e53eb748967c229e6c119d686bb62ea5547f17.pdf" data-save="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-v1.1.pdf" aria-haspopup="dialog" data-i18n="preview">PDF 미리보기</button><a class="button secondary" id="public-zip" href="https://github.com/safeuthings-team/things-portal/releases/download/public-apps/web-coop-all-a5bf87cef2315923.zip"><span data-i18n="zip">전체 ZIP 받기</span> (2.7MB)</a>
     <section class="app-qr">
-      <h2>휴대폰으로 받기</h2>
+      <h2 data-i18n="mobile">휴대폰으로 받기</h2>
       <div id="qr"></div>
-      <p>휴대폰 카메라로 찍으면 이 페이지가 열립니다.</p>
+      <p data-i18n="scan">휴대폰 카메라로 찍으면 이 페이지가 열립니다.</p>
       
     </section>
   </main>
+  <script src="../../js/i18n.js"></script>
   <script src="../../js/qrcode.min.js"></script>
   <script src="../../js/app-page.js"></script>
 </body>
