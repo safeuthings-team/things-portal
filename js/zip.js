@@ -14,7 +14,7 @@ async function documentZip(files, fetchFile, progress) {
   const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
   const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
   let offset = 0, directorySize = 0;
-  const tooLarge = () => new Error("ZIP 용량 한도를 초과했습니다. 형식별로 받아 주세요.");
+  const tooLarge = () => new Error(t("zipLimit"));
   if (files.length >= 65535 || files.reduce((n, f) => n + (f.size || 0), 0) >= 0xffffffff) throw tooLarge();
   for (const [index, file] of files.entries()) {
     const name = new TextEncoder().encode((file.fileName || file.path.split("/").pop()).replace(/[\\/:]/g, "_"));
@@ -31,7 +31,7 @@ async function documentZip(files, fetchFile, progress) {
       parts.push(value);
       report(size);
     }
-    if (file.size >= 0 && file.size !== size) throw new Error("파일 크기가 변경되었습니다. 목록을 새로 고쳐 주세요.");
+    if (file.size >= 0 && file.size !== size) throw new Error(t("sizeChanged"));
     const local = new DataView(new ArrayBuffer(30));
     local.setUint32(0, 0x04034b50, true);
     local.setUint16(4, 20, true);

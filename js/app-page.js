@@ -16,12 +16,18 @@ if (ios && show("ios")) document.querySelector(".app-page").classList.add("ios")
 
 // PC 에서 열었을 때 휴대폰으로 찍을 QR (터치 기기에서는 CSS 로 숨김)
 const box = document.getElementById("qr");
-if (box && typeof qrcode === "function") {
+// 화면만 먼저 배포되고 안내 HTML이 갱신되기 전에는 기존 한국어 안내를 유지한다.
+const pageText = (key, fallback) => typeof i18n === "undefined" ? fallback : i18n.translate(key);
+function renderQr() {
+  if (!box || typeof qrcode !== "function") return;
   const qr = qrcode(0, "M");
   qr.addData(here);
   qr.make();
-  box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, alt: "이 페이지 QR 코드" });
+  box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, alt: pageText("pageQr", "이 페이지 QR 코드") });
 }
+
+renderQr();
+document.addEventListener("languagechange", renderQr);
 
 // 공개 미리보기는 인증 정보 없이 현재 문서의 공개 PDF만 읽는다.
 const preview = document.getElementById("public-preview");
@@ -30,9 +36,9 @@ if (preview) {
   dialog.id = "pdf-dialog";
   dialog.setAttribute("aria-labelledby", "pdf-title");
   dialog.innerHTML = `<header>
-    <h2 id="pdf-title">PDF 미리보기</h2>
-    <a class="button secondary" id="pdf-save">PDF 저장</a>
-    <button type="button" class="primary" autofocus>닫기</button>
+    <h2 id="pdf-title" data-i18n="preview">${pageText("preview", "PDF 미리보기")}</h2>
+    <a class="button secondary" id="pdf-save" data-i18n="savePdf">${pageText("savePdf", "PDF 저장")}</a>
+    <button type="button" class="primary" autofocus data-i18n="close">${pageText("close", "닫기")}</button>
   </header>
   <p id="pdf-status" role="status"></p><div id="pdf-view"></div>`;
   document.body.append(dialog);
@@ -49,12 +55,12 @@ if (preview) {
   };
   async function loadPdf() {
     if (navigator.pdfViewerEnabled === false) {
-      status.textContent = "이 브라우저에서는 PDF를 저장한 뒤 열어 주세요.";
+      status.textContent = pageText("pdfSaveFirst", "이 브라우저에서는 PDF를 저장한 뒤 열어 주세요.");
       return;
     }
     request = new AbortController();
     const { signal } = request;
-    status.textContent = "PDF를 불러오는 중…";
+    status.textContent = pageText("pdfLoading", "PDF를 불러오는 중…");
     try {
       const res = await fetch(preview.dataset.src, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
       if (!res.ok) throw new Error();
@@ -68,13 +74,13 @@ if (preview) {
       viewer.data = url;
       viewer.setAttribute("aria-label", document.querySelector("h1").textContent + " PDF");
       view.replaceChildren(viewer);
-      status.textContent = "미리보기가 보이지 않으면 PDF 저장을 눌러 주세요.";
+      status.textContent = pageText("pdfHint", "미리보기가 보이지 않으면 PDF 저장을 눌러 주세요.");
     } catch {
       if (signal.aborted) return;
-      status.textContent = "PDF를 불러오지 못했습니다. 저장한 뒤 열거나 다시 시도해 주세요. ";
+      status.textContent = pageText("pdfError", "PDF를 불러오지 못했습니다. 저장한 뒤 열거나 다시 시도해 주세요.") + " ";
       const retry = document.createElement("button");
       retry.className = "note-retry";
-      retry.textContent = "다시 시도";
+      retry.textContent = pageText("retry", "다시 시도");
       retry.onclick = loadPdf;
       status.append(retry);
     }
