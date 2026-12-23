@@ -6,6 +6,9 @@ const i18n = (() => {
     ["ko", "한국어"], ["en", "English"], ["ja", "日本語"], ["zh-CN", "简体中文"], ["vi", "Tiếng Việt"]
   ];
   const messages = {
+    openingShare: ["공유 자료를 여는 중…","Opening shared files…","共有資料を開いています…","正在打开共享资料…","Đang mở tài liệu được chia sẻ…"],
+    unavailableShare: ["공유 자료를 열 수 없습니다. 전체 링크와 인터넷 연결을 확인하거나 보낸 사람에게 새 링크를 요청하세요.","Cannot open this share. Check the full link and connection or ask the sender for a new link.","共有資料を開けません。リンク全体と通信状態を確認するか、送信者に新しいリンクを依頼してください。","无法打开共享资料。请检查完整链接和网络连接，或向发送者索取新链接。","Không mở được tài liệu. Hãy kiểm tra liên kết đầy đủ và kết nối hoặc yêu cầu liên kết mới."],
+    shareFailed: ["파일을 받거나 확인하지 못했습니다. 다시 시도하세요.","Could not download or verify the file. Please retry.","ファイルの取得または検証に失敗しました。再試行してください。","文件下载或验证失败，请重试。","Không tải hoặc xác minh được tệp. Hãy thử lại."],
     listError: ["자료 목록을 읽을 수 없습니다. 관리자에게 문의하세요.","Cannot read the resource list. Contact the administrator.","資料一覧を読み取れません。管理者にお問い合わせください。","无法读取资料列表。请联系管理员。","Không đọc được danh sách tài liệu. Hãy liên hệ quản trị viên."],
     language: ["언어","Language","言語","语言","Ngôn ngữ"],
     pageTitle: ["띵스팀 자료실","THINGS Library","THINGS 資料室","THINGS 资料库","Thư viện THINGS"],

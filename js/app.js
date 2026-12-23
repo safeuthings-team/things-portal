@@ -294,7 +294,7 @@ function card(r) {
   const head = el("div", "card-title");
   const title = el("div", "title-wrap");
   title.append(el("h2", "", r.title));
-  if (r.publicSlug) {
+  if (hasShare(r)) {
     const pub = el("span", "pub", t("public"));
     pub.title = t("publicHint");
     title.append(pub);
@@ -321,7 +321,7 @@ function card(r) {
   const what = `${r.title} (${siteLabel(r)})`;
   li.append(body);
   fileButtons(li, r, what, false, r.title);
-  if (r.publicSlug) li.append(...shareRow(r, what));
+  if (hasShare(r)) li.append(...shareRow(r, what));
 
   // 이전 버전: 펼쳐서 받기 (관리자가 보관한 버전만)
   const history = r.history || [];
@@ -351,8 +351,12 @@ function card(r) {
 
 // 공개 링크 자료: 비밀번호 없이 받는 안내 페이지(apps/<이름>/) 주소를 보내거나 QR 로 보여 준다.
 // 줄마다 설명과 단추 셋을 늘어놓으면 목록이 그것으로 덮이므로 [공유] 하나로 접어 두고, 눌렀을 때만 펼친다
+function hasShare(r) {
+  return r.publicSlug && /^[A-Za-z0-9_-]{43}$/.test(r.shareKey || "");
+}
+
 function shareRow(r, what) {
-  const url = new URL(`apps/${r.publicSlug}/`, location.href).href;
+  const url = new URL(`share/#${r.shareKey}`, location.href).href;
   const toggle = el("button", "share-toggle");
   toggle.append(el("span", "", t("share")), icon("chev"));
   toggle.setAttribute("aria-label", t("shareLink", what));
