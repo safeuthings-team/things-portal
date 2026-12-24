@@ -8,9 +8,8 @@
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const repo = location.pathname.split("/").filter(Boolean)[0];
   const owner = location.hostname.split(".")[0];
-  const base = location.hostname.endsWith(".github.io")
-    ? "https://raw.githubusercontent.com/" + owner + "/" + repo + "/ts-share-v1/"
-    : "./data/";
+  const quick = location.hash.startsWith("#quick.");
+  let base;
   const size = n => n < 1048576 ? Math.ceil(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
   let key, busy = false, saveUrl;
   window.addEventListener("hashchange", () => location.reload());
@@ -143,7 +142,7 @@
     img.width = img.height = 216;
     $("#qr").append(img);
     $("h1").removeAttribute("data-i18n");
-    $("#meta").textContent = ["v" + doc.version, doc.updatedAt].filter(Boolean).join(" · ");
+    $("#meta").textContent = [doc.version && "v" + doc.version, doc.updatedAt].filter(Boolean).join(" · ");
     function render() {
       const text = i18n.resourceText(doc);
       document.title = $("h1").textContent = text.title;
@@ -160,11 +159,15 @@
   }
 
   async function start() {
-    const secret = location.hash.slice(1);
+    const secret = location.hash.slice(quick ? "#quick.".length : 1);
     if (!/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(secret)) throw new Error();
     const raw = Uint8Array.from(atob(secret.replace(/-/g, "+").replace(/_/g, "/") + "="), c => c.charCodeAt(0));
     const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", raw))]
       .map(x => x.toString(16).padStart(2, "0")).join("");
+    const branch = quick ? "ts-quick-" + id : "ts-share-v1";
+    base = location.hostname.endsWith(".github.io")
+      ? "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/"
+      : "./data/" + (quick ? branch + "/" : "");
     key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
     const data = await unseal(id + ".enc");
     show(JSON.parse(new TextDecoder().decode(data)));
